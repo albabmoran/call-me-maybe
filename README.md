@@ -1,4 +1,4 @@
-# call-me-maybe
+# call me maybe
 
 argparse
 uv
