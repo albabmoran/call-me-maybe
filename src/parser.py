@@ -6,7 +6,7 @@ from pydantic import ValidationError, BaseModel
 import json
 import sys
 
-T = TypeVar("T", bound=BaseModel)
+ModelType = TypeVar("ModelType", bound=BaseModel)
 
 
 class Parser:
@@ -32,9 +32,8 @@ class Parser:
 
     @staticmethod
     def load_parse_json(
-        filepath: Path,
-        model: type[T]
-    ) -> list[T]:
+        filepath: Path, model: type[ModelType]
+    ) -> list[ModelType]:
         try:
             with open(filepath, "r", encoding="utf-8") as file:
                 data = json.load(file)
