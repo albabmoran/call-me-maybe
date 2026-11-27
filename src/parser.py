@@ -28,7 +28,7 @@ class Parser:
                                  "function_calling_tests.json")
         self.parser.add_argument("--output", type=Path,
                                  default="data/output/"
-                                 "function_calling_results.json")
+                                 "function_calls.json")
 
     @staticmethod
     def load_parse_json(
@@ -38,7 +38,7 @@ class Parser:
             with open(filepath, "r", encoding="utf-8") as file:
                 data = json.load(file)
             return [model(**entry) for entry in data]
-        except FileNotFoundError as e:
+        except OSError as e:
             sys.exit(f"ERROR: file ({filepath}) does not exist: {e}")
         except ValidationError as e:
             sys.exit(f"ERROR: pydantic error at file ({filepath}): {e}")
@@ -48,7 +48,16 @@ class Parser:
     def validate(self) -> None:
         args = self.parser.parse_args()
 
-        self.functions = self.load_parse_json(args.functions_definition,
-                                              FunctionDef)
-        self.prompts = self.load_parse_json(args.input, PromptDef)
+        try:
+            self.functions = self.load_parse_json(args.functions_definition,
+                                                  FunctionDef)
+            self.prompts = self.load_parse_json(args.input, PromptDef)
+
+            if self.functions == []:
+                raise ValueError("ERROR: empty file "
+                                 f"({args.functions_definition})")
+            if self.prompts == []:
+                raise ValueError(f"ERROR: empty file ({args.input})")
+        except ValueError as e:
+            sys.exit(f"{e}")
         self.output = args.output
