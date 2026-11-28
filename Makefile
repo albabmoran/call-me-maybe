@@ -49,13 +49,13 @@ clean:
 lint:
 	@echo "$(YELLOW) -> Passing the Linter (flake8 and Mypy) $(RESET)"
 	@$(UV) run flake8 . --exclude=.venv,llm_sdk
-	@$(UV) run mypy . $(MYPY_FLAGS) --exclude=llm_sdk
+	@$(UV) run mypy . $(MYPY_FLAGS) --exclude=llm_sdk --follow-imports=silent
 	@echo "$(GREEN) -> Clean, well-typed code!$(RESET)"
 
 lint-strict:
 	@echo "$(YELLOW) -> Passing the STRICT Linter (flake8 and Mypy) $(RESET)"
 	@$(UV) run flake8 . --exclude=.venv,llm_sdk
-	@$(UV) run mypy . --strict --exclude=llm_sdk
+	@$(UV) run mypy . --strict --exclude=llm_sdk --follow-imports=silent
 	@echo "$(GREEN) -> Perfect! Code is 100%% strict and well-typed!$(RESET)"
 
 .PHONY: install run debug clean lint lint-strict
