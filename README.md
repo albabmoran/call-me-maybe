@@ -31,32 +31,34 @@
   - [Installation](#installation)
   - [Execution](#execution)
   - [Custom Input and Output Files](#custom-input-and-output-files)
-  - [Makefile Commands](#makefile-commands)
+  - [Additional Makefile Commands](#additional-makefile-commands)
 - [Example Usage](#example-usage)
 - [Algorithm Explanation](#algorithm-explanation)
-  - [Initialization and Context Construction](#1-initialization-and-context-construction)
-  - [Function Name Generation](#2-function-name-generation)
-  - [Parameter Name Generation](#3-parameter-name-generation)
-  - [Value Generation](#4-value-generation)
-  - [JSON Construction](#5-json-construction)
-  - [Complete Generation Flow](#6-complete-generation-flow)
+  - [Initialization](#1-initialization)
+  - [Context Construction](#2-context-construction)
+  - [Function Name Generation](#3-function-name-generation)
+  - [Parameter Name Generation](#4-parameter-name-generation)
+  - [Value Generation](#5-value-generation)
+  - [JSON Construction](#6-json-construction)
+  - [Complete Generation Flow](#7-complete-generation-flow)
+  - [Prefix Tree Generation](#prefix-tree-generation)
+  - [Finite State Machines](#finite-state-machines)
 - [Design Decisions](#design-decisions)
 - [Performance Analysis](#performance-analysis)
 - [Challenges Faced](#challenges-faced)
 - [Testing Strategy](#testing-strategy)
 - [Resources](#resources)
-  - [References](#references)
-  - [AI Usage](#ai-usage)
+- [AI Usage](#ai-usage)
 
 ---
 
 ## Description
 
-**Call Me Maybe** is a function-calling project that converts natural-language prompts into structured JSON function calls.
+CallMeMaybe is a function-calling project that converts natural-language prompts into structured JSON function calls.
 
 Given a set of available function definitions and a user prompt, the program uses a language model to identify the appropriate function and generate its arguments. The output follows a predefined JSON structure and respects the parameter names and types specified in the function definitions.
 
-The main challenge is to **constrain the model's generation** so that it produces valid function names, parameter names and values, rather than relying exclusively on unrestricted text generation.
+The main challenge is to constrain the model's generation so that it produces valid function names, parameter names and values, rather than relying exclusively on unrestricted text generation.
 
 To achieve this, the project implements a **constrained decoding system** on top of a language model. It combines token prefix trees, finite-state machines and programmatically constructed JSON.
 
@@ -65,7 +67,7 @@ The model used by default is `Qwen/Qwen3-0.6B`.
 ## Features
 
 - Converts natural-language prompts into structured function calls.
-- Supports `number`, `string` and `boolean` parameters.
+- Supports functions with `number`, `string` and `boolean` parameters.
 - Restricts function names and parameter names to the available definitions.
 - Validates generated string and number values during decoding.
 - Handles JSON string escaping and Unicode escape sequences.
@@ -88,7 +90,7 @@ call-me-maybe/
 │   ├── pyproject.toml
 │   └── llm_sdk/
 │       └── __init__.py
-└── src/                        # Project implementation
+└── src/
     ├── __init__.py
     ├── __main__.py
     ├── parser.py
@@ -105,32 +107,30 @@ call-me-maybe/
         └── json_output.py
 ```
 
-The implementation developed for this project is located in **`src/`**.
+The implementation developed for this project is located in `src/`.
 
 The `llm_sdk/` directory contains the SDK provided with the project. It supplies the language model interface used by the decoder; it is not part of the implementation developed here.
 
 Likewise, the files in `data/input/` are provided project resources. They contain the function definitions and the prompts used to evaluate the program.
 
----
-
 ## Instructions
 
 ### Requirements
 
-- Python 3.11 or newer.
-- [uv](https://docs.astral.sh/uv/), for Python project and dependency management.
+- **Python 3.11 or newer.**
+- **[uv](https://docs.astral.sh/uv/)**, for Python project and dependency management.
 - Internet access on the first execution, so the model and tokenizer can be downloaded from Hugging Face.
 - Sufficient memory to load the language model.
 
 The bundled SDK automatically selects an available execution device:
 
-- **Apple Silicon:** MPS.
-- **Compatible NVIDIA GPU:** CUDA.
-- **Otherwise:** CPU.
+- Apple Silicon: MPS.
+- Compatible NVIDIA GPU: CUDA.
+- Otherwise: CPU.
 
 ### Dependency Management with uv
 
-This project uses **`uv`** to manage dependencies and the virtual environment.
+This project uses `uv` to manage dependencies and the virtual environment.
 
 Some useful commands:
 
@@ -141,7 +141,7 @@ Some useful commands:
 | `uv run <script.py>` | Runs a Python script inside the project environment, making sure the required dependencies are available. |
 | `uv sync` | Synchronizes the environment with the dependencies declared in the project and lock files. |
 
-The `uv.lock` file records the resolved dependency versions, helping reproduce the same environment across installations.
+`uv.lock` records the resolved dependency versions, helping reproduce the same environment across installations.
 
 ### Installation
 
@@ -182,13 +182,11 @@ uv run python -m src
 
 By default, the program uses:
 
-| File | Purpose |
-|---|---|
-| `data/input/functions_definition.json` | Available function definitions. |
-| `data/input/function_calling_tests.json` | Prompts to process. |
-| `data/output/function_calls.json` | Generated function calls. |
+- **Function definitions:** `data/input/functions_definition.json`
+- **Input prompts:** `data/input/function_calling_tests.json`
+- **Output file:** `data/output/function_calls.json`
 
-The model is loaded **once** and then used to process the prompts sequentially. The first execution may take longer because the model needs to be downloaded.
+The model is loaded once and then used to process the prompts sequentially. The first execution may take longer because the model needs to be downloaded.
 
 ### Custom Input and Output Files
 
@@ -218,7 +216,7 @@ make run \
     OUTPUT=data/output/function_calls.json
 ```
 
-### Makefile Commands
+### Additional Makefile Commands
 
 | Command | Description |
 |---|---|
@@ -229,11 +227,9 @@ make run \
 | `make lint-strict` | Runs stricter linting and type checks. |
 | `make clean` | Removes generated caches and temporary files. |
 
----
-
 ## Example Usage
 
-The following examples illustrate how natural-language prompts are converted into structured function calls.
+The following examples illustrate the expected behavior using the functions provided in the project.
 
 ### Available Functions
 
@@ -247,15 +243,17 @@ The input definitions include five functions:
 | `fn_get_square_root` | `a: number` | Calculates the square root of a number. |
 | `fn_substitute_string_with_regex` | `source_string: string`, `regex: string`, `replacement: string` | Replaces matches in a string using a regular expression. |
 
-### 1. Number — Addition
+### Example Prompts and Expected Outputs
 
-**Prompt:**
+**1. Addition**
+
+Prompt:
 
 ```text
 I need to calculate the sum of 2 and 3.
 ```
 
-**Expected output:**
+Expected output:
 
 ```json
 {
@@ -268,15 +266,15 @@ I need to calculate the sum of 2 and 3.
 }
 ```
 
-### 2. Greeting — String Parameter
+**2. Greeting**
 
-**Prompt:**
+Prompt:
 
 ```text
 Say hello to shrek.
 ```
 
-**Expected output:**
+Expected output:
 
 ```json
 {
@@ -288,15 +286,15 @@ Say hello to shrek.
 }
 ```
 
-### 3. Regex — String Substitution
+**3. Replace numbers using a regular expression**
 
-**Prompt:**
+Prompt:
 
 ```text
 Replace every number in "Hello 34 I'm 233 years old" with "NUMBERS".
 ```
 
-**Expected output:**
+Expected output:
 
 ```json
 {
@@ -310,9 +308,7 @@ Replace every number in "Hello 34 I'm 233 years old" with "NUMBERS".
 }
 ```
 
-These examples illustrate the expected function names, parameter names and values. The actual output is generated by the model and serialized into the configured output file.
-
----
+These examples show the expected function names and argument values. The actual output is generated by the model and serialized into the configured output file.
 
 ## Algorithm Explanation
 
@@ -325,7 +321,7 @@ The process combines two complementary techniques:
 
 The final JSON structure is assembled programmatically, reducing the amount of structural syntax that the model needs to generate.
 
-### 1. Initialization and Context Construction
+### 1. Initialization
 
 When the decoder starts:
 
@@ -336,6 +332,8 @@ When the decoder starts:
 
 This tree is reused for every prompt, avoiding the need to rebuild it during each generation.
 
+### 2. Context Construction
+
 For each input prompt, the decoder builds a context containing:
 
 - Instructions for the model.
@@ -343,7 +341,9 @@ For each input prompt, the decoder builds a context containing:
 - Available function definitions and their parameter signatures.
 - The user's natural-language prompt.
 
-The decoder then starts constructing the JSON output itself by injecting the initial structure:
+The decoder then starts constructing the JSON output itself.
+
+It injects the initial structure:
 
 ```json
 {"name":
@@ -351,9 +351,9 @@ The decoder then starts constructing the JSON output itself by injecting the ini
 
 The model is only responsible for generating the function name, under the restrictions imposed by the prefix tree.
 
-### 2. Function Name Generation
+### 3. Function Name Generation
 
-Function names are generated using a **token prefix tree**.
+Function names are generated using a token prefix tree.
 
 A prefix tree represents valid token sequences as paths. At each generation step, only tokens that continue at least one valid function name are allowed.
 
@@ -365,7 +365,7 @@ fn_greet
 fn_reverse_string
 ```
 
-The model cannot generate an arbitrary function name. Its next token must follow one of the valid paths in the tree.
+the model cannot generate an arbitrary function name. Its next token must follow one of the valid paths in the tree.
 
 The process works as follows:
 
@@ -377,7 +377,7 @@ The process works as follows:
 
 Once generation finishes, the resulting token sequence is matched against the available function definitions to retrieve the corresponding function and its parameters.
 
-### 3. Parameter Name Generation
+### 4. Parameter Name Generation
 
 After selecting a function, the decoder injects the next part of the JSON structure:
 
@@ -398,13 +398,13 @@ This ensures that:
 
 Once a parameter name is selected, the decoder dispatches value generation according to its declared type.
 
-### 4. Value Generation
+### 5. Value Generation
 
 The decoder supports three parameter types: `string`, `number` and `boolean`.
 
 Each type has its own generation strategy.
 
-#### String Values — Finite-State Machine
+#### String Values: Finite-State Machine
 
 String generation is controlled by a finite-state machine that follows JSON string syntax.
 
@@ -427,13 +427,13 @@ The FSM validates:
 
 At each step, the decoder examines candidate tokens from the model's logits and checks whether they are valid according to the current FSM state.
 
-The candidate search starts with the **top 100 tokens**. If none are valid, the search range is increased until a valid candidate is found or the vocabulary has been checked.
+The candidate search starts with the top 100 tokens. If none are valid, the search range is increased until a valid candidate is found or the vocabulary has been checked.
 
-String generation is limited to **96 steps** and includes a repetition check to help prevent degenerate generation loops.
+String generation is limited to 96 steps and includes a repetition check to help prevent degenerate generation loops.
 
 The FSM validates the JSON syntax of the string, not its semantic meaning. For example, it can ensure that a string is correctly escaped, but it does not determine whether its content is the most appropriate argument for the user's request.
 
-#### Number Values — Finite-State Machine
+#### Number Values: Finite-State Machine
 
 Numbers are generated using a separate FSM that follows the JSON number grammar.
 
@@ -466,11 +466,11 @@ The FSM prevents invalid number formats, including incomplete decimals and malfo
 
 As with string generation, candidate tokens are selected from the model's logits and checked against the current state. The search starts with the top 100 candidates and expands when necessary.
 
-Number generation is limited to **64 steps**.
+Number generation is limited to 64 steps.
 
 When a number is complete, the decoder can stop generation upon detecting a structural delimiter without consuming that delimiter as part of the value.
 
-#### Boolean Values — Prefix Tree
+#### Boolean Values: Prefix Tree
 
 Boolean values have only two valid JSON representations:
 
@@ -485,7 +485,7 @@ Generation then follows the same restricted token-selection process used for fun
 
 The resulting literal is checked to ensure it is exactly `true` or `false`.
 
-### 5. JSON Construction
+### 6. JSON Construction
 
 The decoder does not ask the model to generate the entire JSON object.
 
@@ -517,40 +517,79 @@ The output module converts values into their appropriate Python types, parses st
 
 The resulting file is formatted with indentation for readability.
 
-### 6. Complete Generation Flow
+### 7. Complete Generation Flow
+
+The following diagram summarizes the complete process, from loading the input files to writing the generated JSON output.
 
 ```mermaid
 flowchart TD
-    A[Load function definitions and prompts] --> B[Initialize model and tokenizer]
-    B --> C[Build function-name prefix tree]
-    C --> D[Process next prompt]
-    D --> E[Build model context]
-    E --> F[Generate function name using prefix tree]
-    F --> G[Retrieve selected function definition]
-    G --> H[Build parameter prefix tree]
-    H --> I[Generate next parameter name]
-    I --> J{Parameter type}
-    J -->|String| K[String FSM]
-    J -->|Number| L[Number FSM]
-    J -->|Boolean| M[Boolean prefix tree]
-    K --> N[Insert generated value]
+    A["Load function definitions and prompts"] --> B["Initialize model and tokenizer"]
+    B --> C["Build function-name prefix tree"]
+    C --> D["Process next prompt"]
+    D --> E["Build model context"]
+    E --> F["Generate function name using prefix tree"]
+    F --> G["Retrieve selected function definition"]
+    G --> H["Build parameter prefix tree"]
+    H --> I["Generate next parameter name"]
+    I --> J{"Parameter type"}
+    J -->|String| K["String FSM"]
+    J -->|Number| L["Number FSM"]
+    J -->|Boolean| M["Boolean prefix tree"]
+    K --> N["Insert generated value"]
     L --> N
     M --> N
-    N --> O{More parameters?}
+    N --> O{"More parameters?"}
     O -->|Yes| I
-    O -->|No| P[Build and parse JSON object]
-    P --> Q{More prompts?}
+    O -->|No| P["Build and parse JSON object"]
+    P --> Q{"More prompts?"}
     Q -->|Yes| D
-    Q -->|No| R[Write output JSON file]
+    Q -->|No| R["Write output JSON file"]
 ```
 
-> **Generation failure:** If generation fails for a prompt, that prompt is skipped and processing can continue with the remaining prompts. Consequently, the output file may contain fewer entries than the input file.
+If generation fails for a prompt, that prompt is skipped and processing can continue with the remaining prompts. Consequently, the output file may contain fewer entries than the input file.
 
----
+### Prefix Tree Generation
+
+Prefix trees restrict token generation to a predefined set of valid sequences. They are used for function names, parameter names and boolean values.
+
+At each step, the decoder retrieves the valid next tokens from the tree and masks all other tokens before selecting the highest-scoring candidate.
+
+```mermaid
+flowchart TD
+    A["Build Prefix Tree"] --> B["Get Model Logits"]
+    B --> C["Retrieve Valid Next Tokens"]
+    C --> D["Mask Invalid Tokens"]
+    D --> E["Select Highest-Scoring Valid Token"]
+    E --> F{"Sequence Complete?"}
+    F -->|No| B
+    F -->|Yes| G["Return Generated Sequence"]
+```
+
+This approach guarantees that the generated sequence follows one of the alternatives represented in the tree. For parameter names, the tree is dynamically built from the parameters that remain available for the selected function.
+
+### Finite State Machines
+
+Finite-state machines are used for `string` and `number` values, whose valid representations follow more complex syntax rules.
+
+Rather than restricting generation to a fixed list of alternatives, the FSM checks each candidate token against the current state and only accepts tokens that preserve a valid JSON representation.
+
+```mermaid
+flowchart TD
+    A["Start Generation"] --> B["Get Candidate Tokens"]
+    B --> C["Validate Candidates Against FSM"]
+    C --> D{"Valid Token Found?"}
+    D -->|No| E["Expand Candidate Search"]
+    E --> C
+    D -->|Yes| F["Select Valid Token"]
+    F --> G["Update FSM State"]
+    G --> H{"End State Reached?"}
+    H -->|No| B
+    H -->|Yes| I["Return Generated Value"]
+```
+
+The string and number generators use separate state definitions and validation rules. Boolean values are handled using a prefix tree instead.
 
 ## Design Decisions
-
-Several choices shape the implementation and make constrained generation possible.
 
 ### Constrained Generation Instead of Unrestricted Generation
 
@@ -586,11 +625,9 @@ The model is initialized once and reused for all prompts.
 
 Prompts are processed sequentially, avoiding repeated model initialization and keeping the generation flow straightforward.
 
----
-
 ## Performance Analysis
 
-Performance should be evaluated through three main aspects: **accuracy, speed and reliability**.
+Performance should be evaluated through three main aspects: **accuracy, generation speed and reliability**.
 
 No benchmark results are included here, so the following points describe the expected behavior and the factors that should be measured rather than claiming unverified results.
 
@@ -640,8 +677,6 @@ The implementation improves reliability through:
 
 These mechanisms reduce formatting errors, but they do not eliminate every possible generation failure. A prompt may still be skipped if the decoder cannot complete its generation successfully.
 
----
-
 ## Challenges Faced
 
 ### Controlling Token Generation
@@ -650,7 +685,7 @@ One of the main challenges is that language models generate tokens based on prob
 
 The decoder needs to combine the model's logits with a mechanism that identifies which tokens are valid at each step.
 
-**Solution:** Prefix trees handle predefined alternatives, while FSMs validate values with more complex syntax.
+Prefix trees solve this for predefined alternatives, while FSMs handle values with more complex syntax.
 
 ### Handling Tokenization
 
@@ -666,15 +701,11 @@ Strings require special handling because JSON allows escaped characters and Unic
 
 The FSM must distinguish between normal characters, escape sequences and the end of the string, while preventing invalid control characters.
 
-**Solution:** A dedicated state machine validates each candidate token according to the current position in the string.
-
 ### Validating Number Formats
 
 Numbers have several valid forms, including negative values, decimals and scientific notation.
 
 The number FSM needs to distinguish between incomplete and complete numbers so that generation stops only when a valid number has been produced.
-
-**Solution:** A separate FSM follows the JSON number grammar and only accepts valid transitions.
 
 ### Maintaining Valid JSON Throughout Generation
 
@@ -682,13 +713,9 @@ Since the model generates individual names and values rather than a complete obj
 
 Keeping the generated text, tokenized input and injected structural elements synchronized is essential for the next generation step to work correctly.
 
-**Solution:** JSON structural elements are inserted programmatically, and the text is re-encoded after each insertion.
-
----
-
 ## Testing Strategy
 
-The provided `function_calling_tests.json` file contains **11 prompts** covering the five available functions.
+The provided `function_calling_tests.json` file contains 11 prompts covering the five available functions.
 
 These prompts provide a functional test set for checking whether the decoder selects the expected function and extracts its arguments.
 
@@ -739,9 +766,7 @@ make lint-strict
 
 These checks help identify style issues and potential type errors.
 
-**Testing scope:** The project includes the provided functional input dataset, but does not include a separate automated unit-test suite. The edge cases listed above are additional tests that can be used to extend the validation process.
-
----
+The project includes the provided functional input dataset, but does not include a separate automated unit-test suite. The edge cases listed above are additional tests that can be used to extend the validation process.
 
 ## Resources
 
@@ -755,7 +780,7 @@ These checks help identify style issues and potential type errors.
 - [uv documentation](https://docs.astral.sh/uv/) — Python package and project management.
 - [Pydantic documentation](https://docs.pydantic.dev/) — Data validation and model definitions.
 
-### AI Usage
+## AI Usage
 
 AI assistance was used as a support tool during the preparation and review of this README, including organizing the explanations and improving the clarity of the technical documentation.
 
