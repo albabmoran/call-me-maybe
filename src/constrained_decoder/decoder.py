@@ -99,7 +99,7 @@ class ConstrainedDecoder:
         ]
         return "\n".join(instructions)
 
-    def _encode_text(self, text: str) -> list[int]:
+    def encode_text(self, text: str) -> list[int]:
         """Encode text into token IDs.
 
         Args:
@@ -110,7 +110,7 @@ class ConstrainedDecoder:
         """
         return self.model.encode(text)[0].tolist()
 
-    def _decode_tokens(self, tokens: list[int]) -> str:
+    def decode_tokens(self, tokens: list[int]) -> str:
         """Decode token IDs into text.
 
         Args:
@@ -121,7 +121,7 @@ class ConstrainedDecoder:
         """
         return self.model.decode(tokens)
 
-    def _append_literal(
+    def append_literal(
         self,
         current_text: str,
         literal: str,
@@ -136,9 +136,9 @@ class ConstrainedDecoder:
             Updated canonical text and its encoded token IDs.
         """
         new_text = current_text + literal
-        return new_text, self._encode_text(new_text)
+        return new_text, self.encode_text(new_text)
 
-    def _generate_value(
+    def generate_value(
         self,
         input_ids: list[int],
         current_text: str,
@@ -167,14 +167,14 @@ class ConstrainedDecoder:
             )
             if bool_text is None:
                 return None, input_ids, current_text
-            current_text, input_ids = self._append_literal(
+            current_text, input_ids = self.append_literal(
                 current_text,
                 bool_text,
             )
             return bool_text, input_ids, current_text
 
         if param.type == ValueType.string:
-            current_text, input_ids = self._append_literal(current_text, '"')
+            current_text, input_ids = self.append_literal(current_text, '"')
             literal, input_ids = generate_string(
                 self.model,
                 input_ids,
@@ -183,7 +183,7 @@ class ConstrainedDecoder:
             )
             if literal is None:
                 return None, input_ids, current_text
-            current_text, input_ids = self._append_literal(
+            current_text, input_ids = self.append_literal(
                 current_text,
                 literal[1:],
             )
@@ -196,13 +196,13 @@ class ConstrainedDecoder:
         )
         if number_text is None:
             return None, input_ids, current_text
-        current_text, input_ids = self._append_literal(
+        current_text, input_ids = self.append_literal(
             current_text,
             number_text,
         )
         return number_text, input_ids, current_text
 
-    def _process_prompt(self, prompt: PromptDef, all_functions: str) -> None:
+    def process_prompt(self, prompt: PromptDef, all_functions: str) -> None:
         """Generate one function-call JSON object for a prompt.
 
         Args:
@@ -211,7 +211,7 @@ class ConstrainedDecoder:
         """
         context = self.get_context(prompt.prompt, all_functions)
         current_text = context + '{"name": '
-        input_ids = self._encode_text(current_text)
+        input_ids = self.encode_text(current_text)
 
         func_gen_tokens, _ = generate_function_name(
             self.model,
@@ -230,9 +230,9 @@ class ConstrainedDecoder:
             )
             return
 
-        current_text, input_ids = self._append_literal(
+        current_text, input_ids = self.append_literal(
             current_text,
-            self._decode_tokens(func_gen_tokens) + ', "parameters": {',
+            self.decode_tokens(func_gen_tokens) + ', "parameters": {',
         )
 
         remaining_params = selected_func.parameters.copy()
@@ -240,7 +240,7 @@ class ConstrainedDecoder:
         type_gen_tokens: list[list[int]] = []
 
         if not remaining_params:
-            current_text, input_ids = self._append_literal(current_text, "}}")
+            current_text, input_ids = self.append_literal(current_text, "}}")
 
         while remaining_params:
             param_name, p_tokens, input_ids = generate_parameter_name(
@@ -255,17 +255,17 @@ class ConstrainedDecoder:
                 )
                 return
             param_gen_tokens.append(p_tokens)
-            current_text, input_ids = self._append_literal(
+            current_text, input_ids = self.append_literal(
                 current_text,
-                self._decode_tokens(p_tokens),
+                self.decode_tokens(p_tokens),
             )
 
-            current_text, input_ids = self._append_literal(current_text, ": ")
+            current_text, input_ids = self.append_literal(current_text, ": ")
             is_last_param = len(remaining_params) == 1
             expected_tail = "}}" if is_last_param else ", "
             param_def = selected_func.parameters[param_name]
 
-            literal, input_ids, current_text = self._generate_value(
+            literal, input_ids, current_text = self.generate_value(
                 input_ids=input_ids,
                 current_text=current_text,
                 param=param_def,
@@ -274,11 +274,11 @@ class ConstrainedDecoder:
             )
             if literal is None:
                 return
-            type_gen_tokens.append(self._encode_text(literal))
+            type_gen_tokens.append(self.encode_text(literal))
 
             del remaining_params[param_name]
             fixed_text = ", " if remaining_params else "}}"
-            current_text, input_ids = self._append_literal(
+            current_text, input_ids = self.append_literal(
                 current_text,
                 fixed_text,
             )
@@ -290,7 +290,7 @@ class ConstrainedDecoder:
                 func_gen_tokens,
                 param_gen_tokens,
                 type_gen_tokens,
-                self._decode_tokens,
+                self.decode_tokens,
             )
         except ValueError as error:
             print(
@@ -305,5 +305,5 @@ class ConstrainedDecoder:
         """Run constrained decoding for each prompt and export results."""
         all_functions = self.get_functions()
         for prompt in self.prompts:
-            self._process_prompt(prompt, all_functions)
+            self.process_prompt(prompt, all_functions)
         dump_json(self.output_path, self.json)
