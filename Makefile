@@ -42,6 +42,7 @@ clean:
 	@echo "$(YELLOW) -> Deleting Temporary Files and Cache $(RESET)"
 	@find . -type d -name "__pycache__" -exec rm -rf {} +
 	@find . -type d -name ".mypy_cache" -exec rm -rf {} +
+	@find . -type d -name "output" -exec rm -rf {} +
 	@find . -type f -name "*.pyc" -delete
 	@find . -type f -name ".python-version" -delete
 	@echo "$(GREEN) -> Cleaning complete!$(RESET)"

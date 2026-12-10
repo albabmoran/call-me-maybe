@@ -1,15 +1,20 @@
-from .parser import Parser
+"""Command-line entry point for constrained function calling."""
 
-from .constrained_decoding import ConstrainedDecoder
+import time
+
+from .constrained_decoder import ConstrainedDecoder
+from .parser import Parser
 
 
 def main() -> None:
+    """Parse inputs, run constrained decoding, and write output JSON."""
     parser = Parser()
-    # print(f"functions:\n{parser.functions}\n\nprompts:\n{parser.prompts}"
-    #      f"\n\noutput_path:\n{parser.output}")
-
     ConstrainedDecoder(parser.functions, parser.prompts, parser.output)
 
 
 if __name__ == "__main__":
+    start = time.perf_counter()
     main()
+    end = time.perf_counter()
+    elapsed = end - start
+    print(f"\033[92mExecution time: {elapsed:.4f} seconds\033[0m")
