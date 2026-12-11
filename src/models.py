@@ -9,7 +9,9 @@ class ValueType(str, Enum):
     """Supported JSON value types for function parameters."""
 
     number = "number"
+    integer = "integer"
     string = "string"
+    str = "str"
     boolean = "boolean"
 
 

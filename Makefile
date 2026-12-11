@@ -47,6 +47,11 @@ clean:
 	@find . -type f -name ".python-version" -delete
 	@echo "$(GREEN) -> Cleaning complete!$(RESET)"
 
+fclean: clean
+	@echo "$(YELLOW) -> Deleting .venv $(RESET)"
+	@find . -type d -name ".venv" -exec rm -rf {} +
+	@echo "$(GREEN) -> Exhaustive cleaning complete!$(RESET)"
+
 lint:
 	@echo "$(YELLOW) -> Passing the Linter (flake8 and Mypy) $(RESET)"
 	@$(UV) run flake8 . --exclude=.venv,llm_sdk

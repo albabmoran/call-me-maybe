@@ -22,7 +22,7 @@ def parse_generated_value(param: ParamDef, raw_t: str) -> Any:
         ValueError: If the literal cannot be parsed for the schema type.
     """
     text = raw_t.strip()
-    if param.type == ValueType.string:
+    if param.type == ValueType.string or param.type == ValueType.str:
         literal = extract_json_string_literal(text)
         try:
             value = json.loads(literal)
@@ -34,16 +34,22 @@ def parse_generated_value(param: ParamDef, raw_t: str) -> Any:
             raise ValueError("decoded JSON string is not a string")
         return value
 
-    if param.type == ValueType.number:
+    if param.type == ValueType.number or param.type == ValueType.integer:
         number_text = text.strip()
-        try:
-            return int(number_text)
-        except ValueError:
+        number_literal = number_text.strip('"')
+        if param.type == ValueType.integer:
             try:
-                return float(number_text)
+                return int(number_literal)
             except ValueError as error:
                 raise ValueError(
-                    f"invalid number literal: {number_text!r}"
+                    f"invalid number literal: {number_literal!r}"
+                ) from error
+        else:
+            try:
+                return float(number_literal)
+            except ValueError as error:
+                raise ValueError(
+                    f"invalid number literal: {number_literal!r}"
                 ) from error
 
     bool_text = text.strip()
