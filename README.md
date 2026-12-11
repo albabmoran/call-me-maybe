@@ -226,7 +226,6 @@ make run \
 | `make lint` | Runs Flake8 and MyPy checks. |
 | `make lint-strict` | Runs stricter linting and type checks. |
 | `make clean` | Removes generated caches and temporary files. |
-| `make fclean` | Removes generated caches, temporary files and .venv. |
 
 ## Example Usage
 

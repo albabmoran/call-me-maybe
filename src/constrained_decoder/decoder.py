@@ -3,7 +3,7 @@
 from pathlib import Path
 from typing import Any
 
-from llm_sdk import Small_LLM_Model
+from llm_sdk import Small_LLM_Model  # type: ignore[attr-defined]
 
 from ..models import FunctionDef, ParamDef, PromptDef, ValueType
 from .boolean_value import generate_boolean
@@ -99,7 +99,7 @@ class ConstrainedDecoder:
         ]
         return "\n".join(instructions)
 
-    def encode_text(self, text: str) -> list[int]:
+    def encode_text(self, text: str) -> Any:
         """Encode text into token IDs.
 
         Args:
@@ -110,7 +110,7 @@ class ConstrainedDecoder:
         """
         return self.model.encode(text)[0].tolist()
 
-    def decode_tokens(self, tokens: list[int]) -> str:
+    def decode_tokens(self, tokens: list[int]) -> Any:
         """Decode token IDs into text.
 
         Args:
@@ -234,7 +234,7 @@ class ConstrainedDecoder:
             current_text,
             self.decode_tokens(func_gen_tokens) + ', "parameters": {',
         )
-        
+
         remaining_params = selected_func.parameters.copy()
         param_gen_tokens: list[list[int]] = []
         type_gen_tokens: list[list[int]] = []
